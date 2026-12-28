@@ -5,7 +5,10 @@ edition = "2024"
 
 [dependencies]
 actix-web.workspace = true
+actix-cors = "0.7.5"
 serde_json.workspace = true
 todo-core-api = { path = "../core/api" }
 todo-core-domain = { path = "../core/domain" }
 todo-core-data = { path = "../core/data" }
+rust-embed = "8.14.0"
+mime_guess = "2.0.5"

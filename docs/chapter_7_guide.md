@@ -25,8 +25,14 @@ Step-by-step roadmap:
 
 ## 7.2 Step 1: Development Setup (`todo-frontend/` + `actix-cors`)
 
-1. Initialize the React + TypeScript app in `todo-frontend/` (e.g., `npm create vite@latest todo-frontend -- --template react-ts` or `npx create-react-app`).
-2. Run the frontend dev server (`npm run dev` / `npm start`) alongside `cargo watch -x "run -p todo-server"`.
+1. Ensure `bun` is in [`flake.nix`](../flake.nix) (`packages = with pkgs; [ ... bun ];`) and reload your Nix devShell (`direnv allow` or `nix develop`).
+2. Initialize the React + TypeScript app in `todo-frontend/` using **Bun** (with Vite):
+   ```bash
+   bun create vite todo-frontend --template react-ts
+   cd todo-frontend
+   bun install
+   ```
+2. Run the frontend dev server (`bun run dev`) alongside `cargo watch -x "run -p todo-server"`. (Later, `bun run build` outputs the production bundle to `todo-frontend/dist`.)
 3. Add `actix-cors` to `todo-backend/server/Cargo.toml` and wrap `App::new()` in `todo-server/src/main.rs` so the browser allows requests from the frontend dev port:
 
 ```rust
