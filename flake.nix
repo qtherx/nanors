@@ -37,6 +37,8 @@
             pkg-config
             openssl
             bun
+            wasm-pack
+            lld
           ];
 
           RUST_SRC_PATH = "${pkgs.rustPlatform.rustLibSrc}";

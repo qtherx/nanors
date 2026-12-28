@@ -2,11 +2,17 @@ import type { ToDoItem } from "../interfaces/toDoItems";
 
 interface ToDoItemCardProps {
   item: ToDoItem;
+  buttonText?: string;
   onToggle: (item: ToDoItem) => Promise<void>;
   onDelete: (title: string) => Promise<void>;
 }
 
-export function ToDoItemCard({ item, onToggle, onDelete }: ToDoItemCardProps) {
+export function ToDoItemCard({
+  item,
+  buttonText,
+  onToggle,
+  onDelete,
+}: ToDoItemCardProps) {
   const isDone = item.status === "DONE";
 
   return (
@@ -19,7 +25,7 @@ export function ToDoItemCard({ item, onToggle, onDelete }: ToDoItemCardProps) {
       </div>
       <div className="todo-actions">
         <button className="btn-toggle" onClick={() => onToggle(item)}>
-          {isDone ? "Mark Pending" : "Mark Done"}
+          {buttonText ?? (isDone ? "Mark Pending" : "Mark Done")}
         </button>
         <button className="btn-delete" onClick={() => onDelete(item.title)}>
           Delete

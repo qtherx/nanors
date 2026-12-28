@@ -3,19 +3,34 @@ import { createItem, deleteItem, getAll, updateItem } from "./api/todoApi";
 import { CreateToDoItem } from "./components/CreateToDoItem";
 import { ToDoItemCard } from "./components/ToDoItemCard";
 import type { ToDoItem } from "./interfaces/toDoItems";
+import init, { rust_generate_button_text } from "../rust-interface/pkg/rust_interface";
 import "./App.css";
 
 function App() {
   const [items, setItems] = useState<ToDoItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [wasmReady, setWasmReady] = useState(false);
+  const [rustGenerateButtonText, setRustGenerateButtonText] = useState<
+    ((input: string) => string) | null
+  >(null);
 
   useEffect(() => {
+    init()
+      .then(() => {
+        setRustGenerateButtonText(() => rust_generate_button_text);
+        setWasmReady(true);
+      })
+      .catch((err: unknown) => console.error("Error initializing WASM: ", err));
+  }, []);
+
+  useEffect(() => {
+    if (!wasmReady) return;
     getAll()
       .then(setItems)
       .catch((err: Error) => setError(err.message))
       .finally(() => setLoading(false));
-  }, []);
+  }, [wasmReady]);
 
   async function handleCreate(title: string) {
     setError(null);
@@ -65,6 +80,11 @@ function App() {
             <ToDoItemCard
               key={item.title}
               item={item}
+              buttonText={
+                rustGenerateButtonText
+                  ? rustGenerateButtonText(item.status)
+                  : undefined
+              }
               onToggle={handleToggle}
               onDelete={handleDelete}
             />
