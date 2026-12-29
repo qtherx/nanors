@@ -1,3 +1,5 @@
+mod telemetry;
+
 use actix_cors::Cors;
 use actix_web::{App, HttpResponse, HttpServer, Responder, web};
 use rust_embed::RustEmbed;
@@ -96,6 +98,7 @@ async fn init_storages() -> (Storage, AuthStorage) {
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
     dotenvy::dotenv().ok();
+    telemetry::init_telemetry();
 
     let settings: Settings = config::Config::builder()
         .add_source(config::File::with_name("config"))
@@ -113,8 +116,13 @@ async fn main() -> std::io::Result<()> {
     let session_cache =
         web::Data::new(SessionCache::new(&redis_url).expect("Failed to create Redis client"));
 
+    let host = settings.application.host;
+    let port = settings.application.port;
+    tracing::info!("Listening on http://{host}:{port}");
+
     HttpServer::new(move || {
         App::new()
+            .wrap(tracing_actix_web::TracingLogger::default())
             .app_data(storage.clone())
             .app_data(auth_storage.clone())
             .app_data(session_cache.clone())
@@ -136,7 +144,7 @@ async fn main() -> std::io::Result<()> {
             )
             .route("/{filename:.*}", web::get().to(serve_frontend))
     })
-    .bind((settings.application.host, settings.application.port))?
+    .bind((host, port))?
     .run()
     .await
 }
