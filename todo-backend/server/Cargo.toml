@@ -6,11 +6,17 @@ edition = "2024"
 [features]
 default = ["json-file"]
 json-file = [
+    "todo-auth-api/json-file",
+    "todo-auth-domain/json-file",
+    "todo-auth-data/json-file",
     "todo-core-api/json-file",
     "todo-core-domain/json-file",
     "todo-core-data/json-file",
 ]
 postgres = [
+    "todo-auth-api/postgres",
+    "todo-auth-domain/postgres",
+    "todo-auth-data/postgres",
     "todo-core-api/postgres",
     "todo-core-domain/postgres",
     "todo-core-data/postgres",
@@ -25,9 +31,13 @@ dotenvy.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sqlx = { workspace = true, optional = true }
-todo-auth-api = { path = "../auth/api" }
+todo-auth-api = { path = "../auth/api", default-features = false }
+todo-auth-data = { path = "../auth/data", default-features = false }
+todo-auth-domain = { path = "../auth/domain", default-features = false }
 todo-core-api = { path = "../core/api", default-features = false }
 todo-core-domain = { path = "../core/domain", default-features = false }
 todo-core-data = { path = "../core/data", default-features = false }
+utoipa.workspace = true
+utoipa-swagger-ui.workspace = true
 rust-embed = "8.14.0"
 mime_guess = "2.0.5"

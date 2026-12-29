@@ -3,8 +3,13 @@ name = "todo-auth-api"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+default = ["json-file"]
+json-file = ["todo-auth-domain/json-file"]
+postgres = ["todo-auth-domain/postgres"]
+
 [dependencies]
 actix-web.workspace = true
-sqlx.workspace = true
-todo-auth-domain = { path = "../domain" }
+todo-auth-data = { path = "../data", default-features = false }
+todo-auth-domain = { path = "../domain", default-features = false }
 todo-shared = { path = "../../shared" }

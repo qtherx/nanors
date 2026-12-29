@@ -1,21 +1,21 @@
 use actix_web::{HttpResponse, web};
-use sqlx::PgPool;
+use todo_auth_data::storage::AuthStorage;
 use todo_auth_domain::api::{AuthRequest, login, register};
 use todo_shared::errors::NanoServiceError;
 
 pub async fn register_handler(
-    pool: web::Data<PgPool>,
+    storage: web::Data<AuthStorage>,
     body: web::Json<AuthRequest>,
 ) -> Result<HttpResponse, NanoServiceError> {
-    let res = register(pool.get_ref(), body.into_inner()).await?;
+    let res = register(storage.get_ref(), body.into_inner()).await?;
     Ok(HttpResponse::Created().json(res))
 }
 
 pub async fn login_handler(
-    pool: web::Data<PgPool>,
+    storage: web::Data<AuthStorage>,
     body: web::Json<AuthRequest>,
 ) -> Result<HttpResponse, NanoServiceError> {
-    let res = login(pool.get_ref(), body.into_inner()).await?;
+    let res = login(storage.get_ref(), body.into_inner()).await?;
     Ok(HttpResponse::Ok().json(res))
 }
 

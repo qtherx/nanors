@@ -3,12 +3,16 @@ name = "todo-auth-domain"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+default = ["json-file"]
+json-file = ["todo-auth-data/json-file"]
+postgres = ["todo-auth-data/postgres"]
+
 [dependencies]
 argon2.workspace = true
 jsonwebtoken.workspace = true
 serde.workspace = true
-sqlx.workspace = true
 time.workspace = true
-todo-auth-data = { path = "../data" }
+todo-auth-data = { path = "../data", default-features = false }
 todo-shared = { path = "../../shared" }
 uuid.workspace = true

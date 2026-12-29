@@ -3,8 +3,15 @@ use actix_web::{App, HttpResponse, HttpServer, Responder, web};
 use rust_embed::RustEmbed;
 use serde::Deserialize;
 use todo_auth_api::views::auth_views_factory;
+use todo_auth_data::storage::AuthStorage;
 use todo_core_api::views::views_factory;
 use todo_core_data::storage::Storage;
+use utoipa::OpenApi;
+use utoipa_swagger_ui::SwaggerUi;
+
+#[derive(OpenApi)]
+#[openapi(info(title = "nanors To-Do API", version = "0.1.0"))]
+struct ApiDoc;
 
 #[derive(Deserialize)]
 struct Settings {
@@ -45,7 +52,7 @@ async fn serve_frontend(path: web::Path<String>) -> HttpResponse {
 }
 
 #[cfg(feature = "postgres")]
-async fn init_storage() -> Storage {
+async fn init_storages() -> (Storage, AuthStorage) {
     let database_url = std::env::var("DATABASE_URL").expect("DATABASE_URL must be set");
     let pool = sqlx::postgres::PgPoolOptions::new()
         .max_connections(5)
@@ -58,12 +65,15 @@ async fn init_storage() -> Storage {
         .await
         .expect("Failed to run database migrations");
 
-    Storage::Postgres(pool)
+    (Storage::Postgres(pool.clone()), AuthStorage::Postgres(pool))
 }
 
 #[cfg(not(feature = "postgres"))]
-async fn init_storage() -> Storage {
-    Storage::JsonFile("target/tasks.json".to_string())
+async fn init_storages() -> (Storage, AuthStorage) {
+    (
+        Storage::JsonFile("target/tasks.json".to_string()),
+        AuthStorage::JsonFile("target/users.json".to_string()),
+    )
 }
 
 #[actix_web::main]
@@ -77,11 +87,14 @@ async fn main() -> std::io::Result<()> {
         .try_deserialize()
         .expect("Failed to deserialize config.toml");
 
-    let storage = web::Data::new(init_storage().await);
+    let (storage, auth_storage) = init_storages().await;
+    let storage = web::Data::new(storage);
+    let auth_storage = web::Data::new(auth_storage);
 
     HttpServer::new(move || {
         App::new()
             .app_data(storage.clone())
+            .app_data(auth_storage.clone())
             .wrap(
                 Cors::default()
                     .allow_any_origin()
@@ -91,6 +104,9 @@ async fn main() -> std::io::Result<()> {
             .route("/health", web::get().to(health))
             .configure(views_factory)
             .configure(auth_views_factory)
+            .service(
+                SwaggerUi::new("/docs/{_:.*}").url("/api-docs/openapi.json", ApiDoc::openapi()),
+            )
             .route(
                 "/",
                 web::get().to(|| serve_frontend(web::Path::from("".to_string()))),
