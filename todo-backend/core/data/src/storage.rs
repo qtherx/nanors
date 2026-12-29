@@ -161,3 +161,32 @@ fn save_tasks(path: &str, tasks: &[JsonTask]) -> Result<(), NanoServiceError> {
     serde_json::to_writer_pretty(file, tasks)
         .map_err(|e| NanoServiceError::new(e.to_string(), NanoServiceErrorStatus::Unknown))
 }
+
+#[cfg(all(test, feature = "json-file"))]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn crud_roundtrip_json_file() {
+        let path = std::env::temp_dir().join(format!("nanors_test_{}.json", Uuid::now_v7()));
+        let storage = Storage::JsonFile(path.to_string_lossy().to_string());
+        let user_id = Uuid::now_v7();
+
+        storage
+            .save_one(user_id, "Test".into(), "PENDING".into())
+            .await
+            .unwrap();
+        let items = storage.get_all(user_id).await.unwrap();
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].title, "Test");
+
+        storage
+            .update_one(user_id, "Test".into(), "DONE".into())
+            .await
+            .unwrap();
+        storage.delete_one(user_id, "Test".into()).await.unwrap();
+        assert!(storage.get_all(user_id).await.unwrap().is_empty());
+
+        let _ = std::fs::remove_file(path);
+    }
+}

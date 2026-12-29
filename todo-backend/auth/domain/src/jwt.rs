@@ -34,3 +34,16 @@ pub fn decode_jwt(token: &str) -> Result<Claims, NanoServiceError> {
     .map(|data| data.claims)
     .map_err(|e| NanoServiceError::new(e.to_string(), NanoServiceErrorStatus::InvalidInput))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn jwt_encode_decode_roundtrip() {
+        let id = Uuid::now_v7();
+        let token = encode_jwt(id).unwrap();
+        let claims = decode_jwt(&token).unwrap();
+        assert_eq!(claims.user_id, id);
+    }
+}

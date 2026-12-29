@@ -40,3 +40,20 @@ impl ResponseError for NanoServiceError {
         HttpResponse::build(self.status_code()).json(self)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn maps_status_codes_correctly() {
+        let not_found = NanoServiceError::new("missing", NanoServiceErrorStatus::NotFound);
+        assert_eq!(not_found.status_code(), StatusCode::NOT_FOUND);
+
+        let invalid = NanoServiceError::new("bad", NanoServiceErrorStatus::InvalidInput);
+        assert_eq!(invalid.status_code(), StatusCode::BAD_REQUEST);
+
+        let unknown = NanoServiceError::new("boom", NanoServiceErrorStatus::Unknown);
+        assert_eq!(unknown.status_code(), StatusCode::INTERNAL_SERVER_ERROR);
+    }
+}
