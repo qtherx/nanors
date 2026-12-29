@@ -37,6 +37,12 @@ impl ResponseError for NanoServiceError {
     }
 
     fn error_response(&self) -> HttpResponse {
+        if self.status == NanoServiceErrorStatus::Unknown {
+            tracing::error!(error = %self.message, "Internal server error");
+            let opaque =
+                NanoServiceError::new("Internal server error", NanoServiceErrorStatus::Unknown);
+            return HttpResponse::build(self.status_code()).json(opaque);
+        }
         HttpResponse::build(self.status_code()).json(self)
     }
 }
