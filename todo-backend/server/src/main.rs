@@ -2,9 +2,8 @@ use actix_cors::Cors;
 use actix_web::{App, HttpResponse, HttpServer, Responder, web};
 use rust_embed::RustEmbed;
 use serde::Deserialize;
-use sqlx::postgres::PgPoolOptions;
-use std::env;
 use todo_core_api::views::views_factory;
+use todo_core_data::storage::Storage;
 
 #[derive(Deserialize)]
 struct Settings {
@@ -44,6 +43,28 @@ async fn serve_frontend(path: web::Path<String>) -> HttpResponse {
     }
 }
 
+#[cfg(feature = "postgres")]
+async fn init_storage() -> Storage {
+    let database_url = std::env::var("DATABASE_URL").expect("DATABASE_URL must be set");
+    let pool = sqlx::postgres::PgPoolOptions::new()
+        .max_connections(5)
+        .connect(&database_url)
+        .await
+        .expect("Failed to connect to Postgres");
+
+    sqlx::migrate!("../../migrations")
+        .run(&pool)
+        .await
+        .expect("Failed to run database migrations");
+
+    Storage::Postgres(pool)
+}
+
+#[cfg(not(feature = "postgres"))]
+async fn init_storage() -> Storage {
+    Storage::JsonFile("target/tasks.json".to_string())
+}
+
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
     dotenvy::dotenv().ok();
@@ -55,23 +76,11 @@ async fn main() -> std::io::Result<()> {
         .try_deserialize()
         .expect("Failed to deserialize config.toml");
 
-    let database_url = env::var("DATABASE_URL").expect("DATABASE_URL must be set");
-    let pool = PgPoolOptions::new()
-        .max_connections(5)
-        .connect(&database_url)
-        .await
-        .expect("Failed to connect to Postgres");
-
-    sqlx::migrate!("../../migrations")
-        .run(&pool)
-        .await
-        .expect("Failed to run database migrations");
-
-    let pool_data = web::Data::new(pool);
+    let storage = web::Data::new(init_storage().await);
 
     HttpServer::new(move || {
         App::new()
-            .app_data(pool_data.clone())
+            .app_data(storage.clone())
             .wrap(
                 Cors::default()
                     .allow_any_origin()

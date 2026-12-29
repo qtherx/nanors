@@ -1,3 +1,3 @@
 pub mod schema;
-#[cfg(feature = "sqlx-postgres")]
+#[cfg(feature = "postgres")]
 pub mod transactions;

@@ -3,10 +3,14 @@ name = "todo-core-domain"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+default = ["json-file"]
+json-file = ["todo-core-data/json-file"]
+postgres = ["todo-core-data/postgres"]
+
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
-sqlx.workspace = true
-todo-core-data = { path = "../data" }
+todo-core-data = { path = "../data", default-features = false }
 todo-shared = { path = "../../shared" }
 uuid.workspace = true

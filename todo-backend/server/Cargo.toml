@@ -3,6 +3,20 @@ name = "todo-server"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+default = ["json-file"]
+json-file = [
+    "todo-core-api/json-file",
+    "todo-core-domain/json-file",
+    "todo-core-data/json-file",
+]
+postgres = [
+    "todo-core-api/postgres",
+    "todo-core-domain/postgres",
+    "todo-core-data/postgres",
+    "dep:sqlx",
+]
+
 [dependencies]
 actix-web.workspace = true
 actix-cors = "0.7.5"
@@ -10,9 +24,9 @@ config.workspace = true
 dotenvy.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-sqlx.workspace = true
-todo-core-api = { path = "../core/api" }
-todo-core-domain = { path = "../core/domain" }
-todo-core-data = { path = "../core/data" }
+sqlx = { workspace = true, optional = true }
+todo-core-api = { path = "../core/api", default-features = false }
+todo-core-domain = { path = "../core/domain", default-features = false }
+todo-core-data = { path = "../core/data", default-features = false }
 rust-embed = "8.14.0"
 mime_guess = "2.0.5"

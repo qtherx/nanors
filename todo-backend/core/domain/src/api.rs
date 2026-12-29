@@ -1,8 +1,5 @@
 use serde::{Deserialize, Serialize};
-use sqlx::PgPool;
-use todo_core_data::pg::transactions::{
-    create::save_one, delete::delete_one, get::get_all as get_all_rows, update::update_one,
-};
+use todo_core_data::storage::Storage;
 use todo_shared::errors::{NanoServiceError, NanoServiceErrorStatus};
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -11,19 +8,19 @@ pub struct ToDoItemDto {
     pub status: String,
 }
 
-pub async fn get_all(pool: &PgPool) -> Result<Vec<ToDoItemDto>, NanoServiceError> {
-    let rows = get_all_rows(pool).await?;
-    Ok(rows
+pub async fn get_all(storage: &Storage) -> Result<Vec<ToDoItemDto>, NanoServiceError> {
+    let items = storage.get_all().await?;
+    Ok(items
         .into_iter()
-        .map(|row| ToDoItemDto {
-            title: row.title,
-            status: row.status,
+        .map(|item| ToDoItemDto {
+            title: item.title,
+            status: item.status,
         })
         .collect())
 }
 
-pub async fn get_by_name(pool: &PgPool, name: &str) -> Result<ToDoItemDto, NanoServiceError> {
-    let items = get_all(pool).await?;
+pub async fn get_by_name(storage: &Storage, name: &str) -> Result<ToDoItemDto, NanoServiceError> {
+    let items = get_all(storage).await?;
     items
         .into_iter()
         .find(|item| item.title == name)
@@ -35,17 +32,23 @@ pub async fn get_by_name(pool: &PgPool, name: &str) -> Result<ToDoItemDto, NanoS
         })
 }
 
-pub async fn create(pool: &PgPool, item: ToDoItemDto) -> Result<Vec<ToDoItemDto>, NanoServiceError> {
-    save_one(pool, item.title, item.status).await?;
-    get_all(pool).await
+pub async fn create(
+    storage: &Storage,
+    item: ToDoItemDto,
+) -> Result<Vec<ToDoItemDto>, NanoServiceError> {
+    storage.save_one(item.title, item.status).await?;
+    get_all(storage).await
 }
 
-pub async fn update(pool: &PgPool, item: ToDoItemDto) -> Result<Vec<ToDoItemDto>, NanoServiceError> {
-    update_one(pool, item.title, item.status).await?;
-    get_all(pool).await
+pub async fn update(
+    storage: &Storage,
+    item: ToDoItemDto,
+) -> Result<Vec<ToDoItemDto>, NanoServiceError> {
+    storage.update_one(item.title, item.status).await?;
+    get_all(storage).await
 }
 
-pub async fn delete(pool: &PgPool, name: &str) -> Result<Vec<ToDoItemDto>, NanoServiceError> {
-    delete_one(pool, name.to_string()).await?;
-    get_all(pool).await
+pub async fn delete(storage: &Storage, name: &str) -> Result<Vec<ToDoItemDto>, NanoServiceError> {
+    storage.delete_one(name.to_string()).await?;
+    get_all(storage).await
 }

@@ -3,8 +3,13 @@ name = "todo-core-api"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+default = ["json-file"]
+json-file = ["todo-core-domain/json-file"]
+postgres = ["todo-core-domain/postgres"]
+
 [dependencies]
 actix-web.workspace = true
-sqlx.workspace = true
-todo-core-domain = { path = "../domain" }
+todo-core-data = { path = "../data", default-features = false }
+todo-core-domain = { path = "../domain", default-features = false }
 todo-shared = { path = "../../shared" }
