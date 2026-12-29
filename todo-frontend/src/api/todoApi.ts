@@ -3,11 +3,12 @@ import type { ToDoItem } from "../interfaces/toDoItems";
 const API_BASE = import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8080/v1/item";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = localStorage.getItem("token");
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
-      token: "dev-token",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init?.headers,
     },
   });

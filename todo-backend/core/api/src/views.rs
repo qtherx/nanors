@@ -9,8 +9,11 @@ use todo_shared::extractors::HeaderToken;
     path = "/v1/item/get",
     responses((status = 200, description = "List all tasks", body = [ToDoItemDto]))
 )]
-pub async fn get_all_handler(storage: web::Data<Storage>) -> Result<HttpResponse, NanoServiceError> {
-    let items = get_all(storage.get_ref()).await?;
+pub async fn get_all_handler(
+    storage: web::Data<Storage>,
+    token: HeaderToken,
+) -> Result<HttpResponse, NanoServiceError> {
+    let items = get_all(storage.get_ref(), token.user_id).await?;
     Ok(HttpResponse::Ok().json(items))
 }
 
@@ -22,10 +25,11 @@ pub async fn get_all_handler(storage: web::Data<Storage>) -> Result<HttpResponse
 )]
 pub async fn get_by_name_handler(
     storage: web::Data<Storage>,
+    token: HeaderToken,
     path: web::Path<String>,
 ) -> Result<HttpResponse, NanoServiceError> {
     let name = path.into_inner();
-    let item = get_by_name(storage.get_ref(), &name).await?;
+    let item = get_by_name(storage.get_ref(), token.user_id, &name).await?;
     Ok(HttpResponse::Ok().json(item))
 }
 
@@ -40,8 +44,7 @@ pub async fn create_handler(
     token: HeaderToken,
     body: web::Json<ToDoItemDto>,
 ) -> Result<HttpResponse, NanoServiceError> {
-    let _ = token.message;
-    let items = create(storage.get_ref(), body.into_inner()).await?;
+    let items = create(storage.get_ref(), token.user_id, body.into_inner()).await?;
     Ok(HttpResponse::Created().json(items))
 }
 
@@ -53,9 +56,10 @@ pub async fn create_handler(
 )]
 pub async fn update_handler(
     storage: web::Data<Storage>,
+    token: HeaderToken,
     body: web::Json<ToDoItemDto>,
 ) -> Result<HttpResponse, NanoServiceError> {
-    let items = update(storage.get_ref(), body.into_inner()).await?;
+    let items = update(storage.get_ref(), token.user_id, body.into_inner()).await?;
     Ok(HttpResponse::Ok().json(items))
 }
 
@@ -67,10 +71,11 @@ pub async fn update_handler(
 )]
 pub async fn delete_handler(
     storage: web::Data<Storage>,
+    token: HeaderToken,
     path: web::Path<String>,
 ) -> Result<HttpResponse, NanoServiceError> {
     let name = path.into_inner();
-    let items = delete(storage.get_ref(), &name).await?;
+    let items = delete(storage.get_ref(), token.user_id, &name).await?;
     Ok(HttpResponse::Ok().json(items))
 }
 

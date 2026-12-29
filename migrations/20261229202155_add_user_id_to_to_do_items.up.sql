@@ -1,0 +1,3 @@
+TRUNCATE TABLE to_do_items;
+ALTER TABLE to_do_items
+    ADD COLUMN user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE;

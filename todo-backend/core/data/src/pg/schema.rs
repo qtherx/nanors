@@ -6,4 +6,5 @@ pub struct ToDoItemRow {
     pub id: Uuid,
     pub title: String,
     pub status: String,
+    pub user_id: Uuid,
 }

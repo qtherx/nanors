@@ -5,5 +5,7 @@ edition = "2024"
 
 [dependencies]
 actix-web.workspace = true
+jsonwebtoken.workspace = true
 serde.workspace = true
 thiserror.workspace = true
+uuid.workspace = true
