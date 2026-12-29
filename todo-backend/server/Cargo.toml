@@ -25,6 +25,7 @@ dotenvy.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sqlx = { workspace = true, optional = true }
+todo-auth-api = { path = "../auth/api" }
 todo-core-api = { path = "../core/api", default-features = false }
 todo-core-domain = { path = "../core/domain", default-features = false }
 todo-core-data = { path = "../core/data", default-features = false }

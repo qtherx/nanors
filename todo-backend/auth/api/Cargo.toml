@@ -1,0 +1,10 @@
+[package]
+name = "todo-auth-api"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+actix-web.workspace = true
+sqlx.workspace = true
+todo-auth-domain = { path = "../domain" }
+todo-shared = { path = "../../shared" }

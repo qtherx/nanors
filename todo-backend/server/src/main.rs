@@ -2,6 +2,7 @@ use actix_cors::Cors;
 use actix_web::{App, HttpResponse, HttpServer, Responder, web};
 use rust_embed::RustEmbed;
 use serde::Deserialize;
+use todo_auth_api::views::auth_views_factory;
 use todo_core_api::views::views_factory;
 use todo_core_data::storage::Storage;
 
@@ -89,6 +90,7 @@ async fn main() -> std::io::Result<()> {
             )
             .route("/health", web::get().to(health))
             .configure(views_factory)
+            .configure(auth_views_factory)
             .route(
                 "/",
                 web::get().to(|| serve_frontend(web::Path::from("".to_string()))),
