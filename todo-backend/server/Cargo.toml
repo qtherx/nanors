@@ -6,7 +6,11 @@ edition = "2024"
 [dependencies]
 actix-web.workspace = true
 actix-cors = "0.7.5"
+config.workspace = true
+dotenvy.workspace = true
+serde.workspace = true
 serde_json.workspace = true
+sqlx.workspace = true
 todo-core-api = { path = "../core/api" }
 todo-core-domain = { path = "../core/domain" }
 todo-core-data = { path = "../core/data" }

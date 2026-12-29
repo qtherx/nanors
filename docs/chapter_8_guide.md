@@ -3,6 +3,7 @@
 This guide follows **Chapter 8** of _Rust Web Programming (3rd Edition, 2026)_, adapted to our workspace layout in [STRUCTURE.md](file:///home/samandar/Projects/p/nanors/docs/STRUCTURE.md).
 
 Chapter 8 has two parts:
+
 1. **Browser WASM (`todo-frontend/rust-interface/`)**: Compile a Rust function with `wasm-bindgen` + `wasm-pack` and call it from the React frontend.
 2. **Local WASM Experiment (`experiments/wasm-runtime/`)**: Pass complex structs across a raw `wasm32-wasi` boundary using `bincode`, `ns_malloc`/`ns_free`, and `wasmtime`.
 
@@ -10,25 +11,27 @@ Chapter 8 has two parts:
 
 ## 8.1 High-Level Concepts
 
-| Component | Location | Responsibility |
-| :--- | :--- | :--- |
-| **`rust-interface`** | `todo-frontend/rust-interface/` | `cdylib` crate compiled to `.wasm` via `wasm-pack` for the browser |
-| **React WASM Loader** | `todo-frontend/src/` | Initializes `.wasm` via `useEffect` and passes the Rust function to components |
-| **`kernel`** | `experiments/wasm-runtime/kernel/` | Shared `SomeDataStruct` + `#[repr(C)] ResultPointer` |
-| **`wasm-lib`** | `experiments/wasm-runtime/wasm-lib/` | `wasm32-wasi` `cdylib` exposing `ns_malloc`, `ns_free`, `entry_point` |
-| **`wasm-client`** | `experiments/wasm-runtime/wasm-client/` | Host binary using `wasmtime` + `wasmtime-wasi` (`preview1`) |
+| Component             | Location                                | Responsibility                                                                 |
+| :-------------------- | :-------------------------------------- | :----------------------------------------------------------------------------- |
+| **`rust-interface`**  | `todo-frontend/rust-interface/`         | `cdylib` crate compiled to `.wasm` via `wasm-pack` for the browser             |
+| **React WASM Loader** | `todo-frontend/src/`                    | Initializes `.wasm` via `useEffect` and passes the Rust function to components |
+| **`kernel`**          | `experiments/wasm-runtime/kernel/`      | Shared `SomeDataStruct` + `#[repr(C)] ResultPointer`                           |
+| **`wasm-lib`**        | `experiments/wasm-runtime/wasm-lib/`    | `wasm32-wasi` `cdylib` exposing `ns_malloc`, `ns_free`, `entry_point`          |
+| **`wasm-client`**     | `experiments/wasm-runtime/wasm-client/` | Host binary using `wasmtime` + `wasmtime-wasi` (`preview1`)                    |
 
 ---
 
 ## 8.2 Part A: Browser WASM (`todo-frontend/rust-interface`)
 
 ### Step 1: Create the `rust-interface` crate
+
 ```bash
 cd todo-frontend
 cargo new rust-interface --lib
 ```
 
 ### `todo-frontend/rust-interface/Cargo.toml`
+
 ```toml
 [package]
 name = "rust-interface"
@@ -43,6 +46,7 @@ wasm-bindgen = "0.2.99"
 ```
 
 ### `todo-frontend/rust-interface/src/lib.rs`
+
 ```rust
 use wasm_bindgen::prelude::*;
 
@@ -57,40 +61,59 @@ pub fn rust_generate_button_text(status: String) -> String {
 ```
 
 ### `todo-frontend/package.json` scripts
-Add the build and trace scripts:
+
+Add the build and trace scripts inside `"scripts"` (requires `wasm-pack` and `lld` in `flake.nix`):
+
 ```json
-"wasm": "cd rust-interface && wasm-pack build --target web && cp pkg/rust_interface_bg.wasm ../public/rust_interface_bg.wasm",
-"wasm-trace": "cd public && wasm2wat rust_interface_bg.wasm > rust_interface_bg.wat"
+"scripts": {
+  "wasm": "cd rust-interface && wasm-pack build --target web && cp pkg/rust_interface_bg.wasm ../public/rust_interface_bg.wasm",
+  "wasm-trace": "cd public && wasm2wat rust_interface_bg.wasm > rust_interface_bg.wat"
+}
 ```
 
-### `todo-frontend/src/index.tsx` (React WASM Integration)
-Import `init` and `rust_generate_button_text` from `../rust-interface/pkg/rust_interface`, track `wasmReady` + `RustGenerateButtonText` in state, and initialize on mount:
+### `todo-frontend/src/App.tsx` & `todo-frontend/src/components/ToDoItemCard.tsx`
+
+Import `init` and `rust_generate_button_text` from `../rust-interface/pkg/rust_interface` in `App.tsx`, track `wasmReady` + `rustGenerateButtonText` in state, and pass `buttonText` to `ToDoItemCard`:
+
 ```tsx
-import init, { rust_generate_button_text } from "../rust-interface/pkg/rust_interface";
+import init, {
+  rust_generate_button_text,
+} from "../rust-interface/pkg/rust_interface";
 
-// Inside App component:
-const [data, setData] = useState(null);
-const [error, setError] = useState(null);
-const [wasmReady, setWasmReady] = useState<boolean>(false);
-const [RustGenerateButtonText, setRustGenerateButtonText] =
-    useState<(input: string) => string>(null);
+// Inside App():
+const [wasmReady, setWasmReady] = useState(false);
+const [rustGenerateButtonText, setRustGenerateButtonText] = useState<
+  ((input: string) => string) | null
+>(null);
 
-React.useEffect(() => {
-    init()
-        .then(() => {
-            setRustGenerateButtonText(() => rust_generate_button_text);
-            setWasmReady(true);
-        })
-        .catch((e) => console.error("Error initializing WASM: ", e));
+useEffect(() => {
+  init()
+    .then(() => {
+      setRustGenerateButtonText(() => rust_generate_button_text);
+      setWasmReady(true);
+    })
+    .catch((err: unknown) => console.error("Error initializing WASM: ", err));
 }, []);
+
+useEffect(() => {
+  if (!wasmReady) return;
+  getAll()
+    .then(setItems)
+    .catch((err: Error) => setError(err.message))
+    .finally(() => setLoading(false));
+}, [wasmReady]);
 ```
-Pass `RustGenerateButtonText` down to `ToDoItem` once `wasmReady` is `true` so button labels are generated by Rust in the browser.
+
+Pass `buttonText={rustGenerateButtonText ? rustGenerateButtonText(item.status) : undefined}` to `<ToDoItemCard />`.
+
+**What we achieved?** Hmm...
 
 ---
 
 ## 8.3 Part B: Local WASM Runtime (`experiments/wasm-runtime`)
 
 ### Directory Layout
+
 ```text
 experiments/wasm-runtime/
 ├── Cargo.toml
@@ -106,6 +129,7 @@ experiments/wasm-runtime/
 ```
 
 ### `experiments/wasm-runtime/Cargo.toml`
+
 ```toml
 [workspace]
 resolver = "3"
@@ -113,6 +137,7 @@ members = ["kernel", "wasm-lib", "wasm-client"]
 ```
 
 ### `experiments/wasm-runtime/kernel/Cargo.toml`
+
 ```toml
 [package]
 name = "kernel"
@@ -124,6 +149,7 @@ serde = { version = "1.0.201", features = ["derive"] }
 ```
 
 ### `experiments/wasm-runtime/kernel/src/lib.rs`
+
 ```rust
 use serde::{Deserialize, Serialize};
 
@@ -141,6 +167,7 @@ pub struct ResultPointer {
 ```
 
 ### `experiments/wasm-runtime/wasm-lib/Cargo.toml`
+
 ```toml
 [package]
 name = "wasm-lib"
@@ -157,6 +184,7 @@ serde = { version = "1.0.201", features = ["derive"] }
 ```
 
 ### `experiments/wasm-runtime/wasm-lib/src/lib.rs`
+
 ```rust
 extern crate alloc;
 
@@ -191,11 +219,13 @@ pub extern "C" fn entry_point(ptr: *const u8, len: usize) -> *const ResultPointe
 ```
 
 Build `wasm-lib` for WASI:
+
 ```bash
 cargo build --release --target wasm32-wasi
 ```
 
 ### `experiments/wasm-runtime/wasm-client/Cargo.toml`
+
 ```toml
 [package]
 name = "wasm-client"
@@ -212,6 +242,7 @@ wasmtime-wasi = { version = "20.0.0", features = ["preview1"] }
 ```
 
 ### `experiments/wasm-runtime/wasm-client/src/main.rs`
+
 ```rust
 use kernel::{ResultPointer, SomeDataStruct};
 use std::mem::size_of;

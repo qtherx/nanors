@@ -1,7 +1,21 @@
 use actix_cors::Cors;
 use actix_web::{App, HttpResponse, HttpServer, Responder, web};
 use rust_embed::RustEmbed;
+use serde::Deserialize;
+use sqlx::postgres::PgPoolOptions;
+use std::env;
 use todo_core_api::views::views_factory;
+
+#[derive(Deserialize)]
+struct Settings {
+    application: ApplicationSettings,
+}
+
+#[derive(Deserialize)]
+struct ApplicationSettings {
+    host: String,
+    port: u16,
+}
 
 #[derive(RustEmbed)]
 #[folder = "../../todo-frontend/dist"]
@@ -32,8 +46,32 @@ async fn serve_frontend(path: web::Path<String>) -> HttpResponse {
 
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
-    HttpServer::new(|| {
+    dotenvy::dotenv().ok();
+
+    let settings: Settings = config::Config::builder()
+        .add_source(config::File::with_name("config"))
+        .build()
+        .expect("Failed to load config.toml")
+        .try_deserialize()
+        .expect("Failed to deserialize config.toml");
+
+    let database_url = env::var("DATABASE_URL").expect("DATABASE_URL must be set");
+    let pool = PgPoolOptions::new()
+        .max_connections(5)
+        .connect(&database_url)
+        .await
+        .expect("Failed to connect to Postgres");
+
+    sqlx::migrate!("../../migrations")
+        .run(&pool)
+        .await
+        .expect("Failed to run database migrations");
+
+    let pool_data = web::Data::new(pool);
+
+    HttpServer::new(move || {
         App::new()
+            .app_data(pool_data.clone())
             .wrap(
                 Cors::default()
                     .allow_any_origin()
@@ -48,7 +86,7 @@ async fn main() -> std::io::Result<()> {
             )
             .route("/{filename:.*}", web::get().to(serve_frontend))
     })
-    .bind(("127.0.0.1", 8080))?
+    .bind((settings.application.host, settings.application.port))?
     .run()
     .await
 }

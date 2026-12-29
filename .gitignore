@@ -22,3 +22,5 @@ Cargo.lock
 #.idea/
 
 .direnv/
+config.toml
+.env

@@ -1,40 +1,47 @@
 use actix_web::{HttpResponse, web};
+use sqlx::PgPool;
 use todo_core_domain::api::{ToDoItemDto, create, delete, get_all, get_by_name, update};
 use todo_shared::errors::NanoServiceError;
 use todo_shared::extractors::HeaderToken;
 
-const FILE_PATH: &str = "target/tasks.json";
-
-pub async fn get_all_handler() -> Result<HttpResponse, NanoServiceError> {
-    let items = get_all(FILE_PATH).await?;
+pub async fn get_all_handler(pool: web::Data<PgPool>) -> Result<HttpResponse, NanoServiceError> {
+    let items = get_all(pool.get_ref()).await?;
     Ok(HttpResponse::Ok().json(items))
 }
 
-pub async fn get_by_name_handler(path: web::Path<String>) -> Result<HttpResponse, NanoServiceError> {
+pub async fn get_by_name_handler(
+    pool: web::Data<PgPool>,
+    path: web::Path<String>,
+) -> Result<HttpResponse, NanoServiceError> {
     let name = path.into_inner();
-    let item = get_by_name(FILE_PATH, &name).await?;
+    let item = get_by_name(pool.get_ref(), &name).await?;
     Ok(HttpResponse::Ok().json(item))
 }
 
 pub async fn create_handler(
+    pool: web::Data<PgPool>,
     token: HeaderToken,
     body: web::Json<ToDoItemDto>,
 ) -> Result<HttpResponse, NanoServiceError> {
     let _ = token.message;
-    let items = create(FILE_PATH, body.into_inner()).await?;
+    let items = create(pool.get_ref(), body.into_inner()).await?;
     Ok(HttpResponse::Created().json(items))
 }
 
 pub async fn update_handler(
+    pool: web::Data<PgPool>,
     body: web::Json<ToDoItemDto>,
 ) -> Result<HttpResponse, NanoServiceError> {
-    let items = update(FILE_PATH, body.into_inner()).await?;
+    let items = update(pool.get_ref(), body.into_inner()).await?;
     Ok(HttpResponse::Ok().json(items))
 }
 
-pub async fn delete_handler(path: web::Path<String>) -> Result<HttpResponse, NanoServiceError> {
+pub async fn delete_handler(
+    pool: web::Data<PgPool>,
+    path: web::Path<String>,
+) -> Result<HttpResponse, NanoServiceError> {
     let name = path.into_inner();
-    let items = delete(FILE_PATH, &name).await?;
+    let items = delete(pool.get_ref(), &name).await?;
     Ok(HttpResponse::Ok().json(items))
 }
 

@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS to_do_items (
+    id UUID PRIMARY KEY DEFAULT uuidv7(),
+    title VARCHAR NOT NULL UNIQUE,
+    status VARCHAR NOT NULL
+);
