@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use todo_core_data::storage::Storage;
 use todo_shared::errors::{NanoServiceError, NanoServiceErrorStatus};
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct ToDoItemDto {
     pub title: String,
     pub status: String,

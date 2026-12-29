@@ -13,3 +13,4 @@ actix-web.workspace = true
 todo-core-data = { path = "../data", default-features = false }
 todo-core-domain = { path = "../domain", default-features = false }
 todo-shared = { path = "../../shared" }
+utoipa.workspace = true

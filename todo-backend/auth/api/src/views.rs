@@ -1,8 +1,14 @@
 use actix_web::{HttpResponse, web};
 use todo_auth_data::storage::AuthStorage;
-use todo_auth_domain::api::{AuthRequest, login, register};
+use todo_auth_domain::api::{AuthRequest, AuthResponse, login, register};
 use todo_shared::errors::NanoServiceError;
 
+#[utoipa::path(
+    post,
+    path = "/v1/auth/register",
+    request_body = AuthRequest,
+    responses((status = 201, description = "Register a new user", body = AuthResponse))
+)]
 pub async fn register_handler(
     storage: web::Data<AuthStorage>,
     body: web::Json<AuthRequest>,
@@ -11,6 +17,12 @@ pub async fn register_handler(
     Ok(HttpResponse::Created().json(res))
 }
 
+#[utoipa::path(
+    post,
+    path = "/v1/auth/login",
+    request_body = AuthRequest,
+    responses((status = 200, description = "Login user", body = AuthResponse))
+)]
 pub async fn login_handler(
     storage: web::Data<AuthStorage>,
     body: web::Json<AuthRequest>,
@@ -19,6 +31,11 @@ pub async fn login_handler(
     Ok(HttpResponse::Ok().json(res))
 }
 
+#[utoipa::path(
+    post,
+    path = "/v1/auth/logout",
+    responses((status = 200, description = "Logout user"))
+)]
 pub async fn logout_handler() -> HttpResponse {
     HttpResponse::Ok().body("Logged out")
 }

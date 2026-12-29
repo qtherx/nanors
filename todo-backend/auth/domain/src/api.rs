@@ -6,13 +6,13 @@ use serde::{Deserialize, Serialize};
 use todo_auth_data::storage::AuthStorage;
 use todo_shared::errors::{NanoServiceError, NanoServiceErrorStatus};
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct AuthRequest {
     pub email: String,
     pub password: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct AuthResponse {
     pub token: String,
 }

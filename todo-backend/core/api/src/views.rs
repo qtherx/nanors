@@ -4,11 +4,22 @@ use todo_core_domain::api::{ToDoItemDto, create, delete, get_all, get_by_name, u
 use todo_shared::errors::NanoServiceError;
 use todo_shared::extractors::HeaderToken;
 
+#[utoipa::path(
+    get,
+    path = "/v1/item/get",
+    responses((status = 200, description = "List all tasks", body = [ToDoItemDto]))
+)]
 pub async fn get_all_handler(storage: web::Data<Storage>) -> Result<HttpResponse, NanoServiceError> {
     let items = get_all(storage.get_ref()).await?;
     Ok(HttpResponse::Ok().json(items))
 }
 
+#[utoipa::path(
+    get,
+    path = "/v1/item/get/{name}",
+    params(("name" = String, Path, description = "Task title")),
+    responses((status = 200, description = "Get task by title", body = ToDoItemDto))
+)]
 pub async fn get_by_name_handler(
     storage: web::Data<Storage>,
     path: web::Path<String>,
@@ -18,6 +29,12 @@ pub async fn get_by_name_handler(
     Ok(HttpResponse::Ok().json(item))
 }
 
+#[utoipa::path(
+    post,
+    path = "/v1/item/create",
+    request_body = ToDoItemDto,
+    responses((status = 201, description = "Create a task", body = [ToDoItemDto]))
+)]
 pub async fn create_handler(
     storage: web::Data<Storage>,
     token: HeaderToken,
@@ -28,6 +45,12 @@ pub async fn create_handler(
     Ok(HttpResponse::Created().json(items))
 }
 
+#[utoipa::path(
+    patch,
+    path = "/v1/item/update",
+    request_body = ToDoItemDto,
+    responses((status = 200, description = "Update a task", body = [ToDoItemDto]))
+)]
 pub async fn update_handler(
     storage: web::Data<Storage>,
     body: web::Json<ToDoItemDto>,
@@ -36,6 +59,12 @@ pub async fn update_handler(
     Ok(HttpResponse::Ok().json(items))
 }
 
+#[utoipa::path(
+    delete,
+    path = "/v1/item/delete/{name}",
+    params(("name" = String, Path, description = "Task title")),
+    responses((status = 200, description = "Delete a task", body = [ToDoItemDto]))
+)]
 pub async fn delete_handler(
     storage: web::Data<Storage>,
     path: web::Path<String>,

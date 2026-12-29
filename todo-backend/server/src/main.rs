@@ -10,7 +10,24 @@ use utoipa::OpenApi;
 use utoipa_swagger_ui::SwaggerUi;
 
 #[derive(OpenApi)]
-#[openapi(info(title = "nanors To-Do API", version = "0.1.0"))]
+#[openapi(
+    info(title = "nanors To-Do API", version = "0.1.0"),
+    paths(
+        todo_core_api::views::get_all_handler,
+        todo_core_api::views::get_by_name_handler,
+        todo_core_api::views::create_handler,
+        todo_core_api::views::update_handler,
+        todo_core_api::views::delete_handler,
+        todo_auth_api::views::register_handler,
+        todo_auth_api::views::login_handler,
+        todo_auth_api::views::logout_handler,
+    ),
+    components(schemas(
+        todo_core_domain::api::ToDoItemDto,
+        todo_auth_domain::api::AuthRequest,
+        todo_auth_domain::api::AuthResponse,
+    ))
+)]
 struct ApiDoc;
 
 #[derive(Deserialize)]
