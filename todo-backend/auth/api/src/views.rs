@@ -1,7 +1,10 @@
 use actix_web::{HttpResponse, web};
-use todo_auth_data::storage::AuthStorage;
-use todo_auth_domain::api::{AuthRequest, AuthResponse, login, register};
-use todo_shared::errors::NanoServiceError;
+use todo_auth_data::{cache::SessionCache, storage::AuthStorage};
+use todo_auth_domain::{
+    api::{AuthRequest, AuthResponse, login, register},
+    jwt::decode_jwt,
+};
+use todo_shared::{errors::NanoServiceError, extractors::HeaderToken};
 
 #[utoipa::path(
     post,
@@ -11,9 +14,12 @@ use todo_shared::errors::NanoServiceError;
 )]
 pub async fn register_handler(
     storage: web::Data<AuthStorage>,
+    cache: web::Data<SessionCache>,
     body: web::Json<AuthRequest>,
 ) -> Result<HttpResponse, NanoServiceError> {
     let res = register(storage.get_ref(), body.into_inner()).await?;
+    let claims = decode_jwt(&res.token)?;
+    cache.set_session(claims.user_id, 86_400).await?;
     Ok(HttpResponse::Created().json(res))
 }
 
@@ -25,9 +31,12 @@ pub async fn register_handler(
 )]
 pub async fn login_handler(
     storage: web::Data<AuthStorage>,
+    cache: web::Data<SessionCache>,
     body: web::Json<AuthRequest>,
 ) -> Result<HttpResponse, NanoServiceError> {
     let res = login(storage.get_ref(), body.into_inner()).await?;
+    let claims = decode_jwt(&res.token)?;
+    cache.set_session(claims.user_id, 86_400).await?;
     Ok(HttpResponse::Ok().json(res))
 }
 
@@ -36,8 +45,12 @@ pub async fn login_handler(
     path = "/v1/auth/logout",
     responses((status = 200, description = "Logout user"))
 )]
-pub async fn logout_handler() -> HttpResponse {
-    HttpResponse::Ok().body("Logged out")
+pub async fn logout_handler(
+    token: HeaderToken,
+    cache: web::Data<SessionCache>,
+) -> Result<HttpResponse, NanoServiceError> {
+    cache.delete_session(token.user_id).await?;
+    Ok(HttpResponse::Ok().body("Logged out"))
 }
 
 pub fn auth_views_factory(app: &mut web::ServiceConfig) {

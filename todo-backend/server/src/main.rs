@@ -3,7 +3,7 @@ use actix_web::{App, HttpResponse, HttpServer, Responder, web};
 use rust_embed::RustEmbed;
 use serde::Deserialize;
 use todo_auth_api::views::auth_views_factory;
-use todo_auth_data::storage::AuthStorage;
+use todo_auth_data::{cache::SessionCache, storage::AuthStorage};
 use todo_core_api::views::views_factory;
 use todo_core_data::storage::Storage;
 use utoipa::OpenApi;
@@ -108,10 +108,16 @@ async fn main() -> std::io::Result<()> {
     let storage = web::Data::new(storage);
     let auth_storage = web::Data::new(auth_storage);
 
+    let redis_url =
+        std::env::var("REDIS_URL").unwrap_or_else(|_| "redis://127.0.0.1:6379/".to_string());
+    let session_cache =
+        web::Data::new(SessionCache::new(&redis_url).expect("Failed to create Redis client"));
+
     HttpServer::new(move || {
         App::new()
             .app_data(storage.clone())
             .app_data(auth_storage.clone())
+            .app_data(session_cache.clone())
             .wrap(
                 Cors::default()
                     .allow_any_origin()
